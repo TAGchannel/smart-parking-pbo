@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tiket #{{ ticket.ticket_id }} | ParkirKu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="ticket-page">
+  <main class="ticket-page-wrap">
+    <div class="ticket-toolbar no-print">
+      <a href="{{ url_for('index') }}" class="back-link">← Kembali ke dashboard</a>
+      <button class="print-btn" onclick="window.print()">▣ Cetak / Simpan PDF</button>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="flash-list no-print">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+    {% endwith %}
+
+    <article class="ticket-paper">
+      <header class="ticket-brand-row">
+        <div class="ticket-brand-mark">P</div>
+        <div><b>PARKIRKU</b><small>SMART PARKING SYSTEM</small></div>
+        <span class="ticket-status {{ 'paid' if ticket.checkout_at else 'active' }}">{{ 'SELESAI' if ticket.checkout_at else 'AKTIF' }}</span>
+      </header>
+
+      <div class="ticket-title-block">
+        <div class="ticket-kicker">{{ 'BUKTI PEMBAYARAN PARKIR' if ticket.checkout_at else 'TIKET PARKIR ELEKTRONIK' }}</div>
+        <div class="ticket-number">#{{ "%04d"|format(ticket.ticket_id) }}</div>
+        <p>{{ 'Transaksi parkir telah diselesaikan.' if ticket.checkout_at else 'Tunjukkan tiket ini saat kendaraan akan keluar.' }}</p>
+      </div>
+
+      <div class="ticket-divider"><span></span><span></span></div>
+
+      <section class="ticket-details">
+        <div><small>NOMOR POLISI</small><strong class="ticket-plate">{{ ticket.plate_number }}</strong></div>
+        <div><small>JENIS KENDARAAN</small><strong>{{ ticket.vehicle_type }}</strong></div>
+        <div><small>SLOT PARKIR</small><strong>{{ ticket.slot_code }}</strong></div>
+        <div><small>WAKTU MASUK</small><strong>{{ ticket.checkin_at }}</strong></div>
+        {% if ticket.checkout_at %}
+          <div><small>WAKTU KELUAR</small><strong>{{ ticket.checkout_at }}</strong></div>
+          <div><small>DURASI PARKIR</small><strong>{{ ticket.duration_hours }} jam</strong></div>
+          <div class="ticket-total"><small>TOTAL PEMBAYARAN</small><strong>Rp{{ "{:,.0f}".format(ticket.fee) }}</strong></div>
+        {% else %}
+          <div><small>TARIF</small><strong>{{ 'Rp5.000' if ticket.vehicle_type == 'Mobil' else 'Rp3.000' }} / jam</strong></div>
+        {% endif %}
+      </section>
+
+      <div class="ticket-divider"><span></span><span></span></div>
+      <footer class="ticket-footer">
+        <b>{{ 'TERIMA KASIH' if ticket.checkout_at else 'SIMPAN TIKET INI' }}</b>
+        <p>{{ 'Terima kasih telah menggunakan layanan ParkirKu.' if ticket.checkout_at else 'Biaya dihitung berdasarkan durasi parkir, dibulatkan ke atas dengan minimum 1 jam.' }}</p>
+        <small>Dokumen ini merupakan bukti transaksi simulasi untuk proyek akademik.</small>
+      </footer>
+    </article>
+
+    {% if not ticket.checkout_at %}
+      <form class="ticket-checkout no-print" action="{{ url_for('checkout', ticket_id=ticket.ticket_id) }}" method="post" onsubmit="return confirm('Yakin memproses kendaraan {{ ticket.plate_number }} keluar?')">
+        <button type="submit">Proses kendaraan keluar <span>→</span></button>
+      </form>
+    {% endif %}
+    <p class="ticket-caption no-print">Tombol cetak juga bisa digunakan untuk memilih “Save as PDF” pada browser.</p>
+  </main>
+</body>
+</html>

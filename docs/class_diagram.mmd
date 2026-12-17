@@ -1,0 +1,53 @@
+classDiagram
+    class Vehicle {
+      <<abstract>>
+      -str __plate_number
+      +plate_number str
+      +vehicle_type str*
+      +hourly_rate int*
+      +calculate_fee(duration_hours) int
+    }
+    class Car {
+      +vehicle_type str
+      +hourly_rate int
+    }
+    class Motorcycle {
+      +vehicle_type str
+      +hourly_rate int
+    }
+    class ParkingSlot {
+      +str slot_code
+      +str status
+      +is_available bool
+    }
+    class ParkingTicket {
+      +int ticket_id
+      +str plate_number
+      +str vehicle_type
+      +str slot_code
+      +datetime checkin_at
+      +datetime checkout_at
+      +int duration_hours
+      +int fee
+    }
+    class ParkingRepository {
+      -str db_path
+      +initialize()
+      +create_ticket(vehicle, now) ParkingTicket
+      +checkout_ticket(ticket_id, now) ParkingTicket
+      +get_slots() list
+      +get_active_tickets() list
+      +get_history(limit) list
+      +get_statistics() dict
+    }
+    class ParkingService {
+      -ParkingRepository repository
+      +vehicle_entry(type, plate) ParkingTicket
+      +vehicle_exit(ticket_id) ParkingTicket
+      +dashboard_data() dict
+    }
+    Vehicle <|-- Car
+    Vehicle <|-- Motorcycle
+    ParkingService o-- ParkingRepository
+    ParkingRepository ..> ParkingTicket : creates
+    ParkingRepository ..> ParkingSlot : reads/updates

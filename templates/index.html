@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ParkirKu | Smart Parking</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">P</div><div><b>ParkirKu</b><small>SMART PARKING SYSTEM</small></div></div>
+      <div class="side-label">WORKSPACE</div>
+      <a class="nav-item active" href="/"><span>▦</span> Dashboard</a>
+      <a class="nav-item" href="#slots"><span>▤</span> Slot Parkir</a>
+      <a class="nav-item" href="#active"><span>◷</span> Kendaraan Aktif</a>
+      <a class="nav-item" href="#history"><span>↗</span> Riwayat</a>
+      <div class="sidebar-bottom"><div class="system-pill"><i></i><span>Sistem beroperasi</span></div><small>PROJECT AKHIR PBO<br>Python · OOP · SQLite</small></div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar"><div><div class="eyebrow">PARKING MANAGEMENT / OVERVIEW</div><h1>Dashboard</h1><p>Kontrol aktivitas parkir dalam satu tempat.</p></div><div class="top-right"><span class="live-dot"></span><span>LIVE DEMO</span><div class="avatar">SP</div></div></header>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}<div class="flash-list">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}<button onclick="this.parentElement.remove()">×</button></div>{% endfor %}</div>{% endif %}
+      {% endwith %}
+
+      <section class="stats-grid">
+        <article class="stat-card"><div class="stat-top"><span>Total Slot</span><span class="stat-icon">▦</span></div><strong>{{ statistics.total_slots }}</strong><small>Slot terdaftar</small></article>
+        <article class="stat-card"><div class="stat-top"><span>Slot Tersedia</span><span class="stat-icon green">✓</span></div><strong>{{ statistics.available_slots }}</strong><small>Siap digunakan</small></article>
+        <article class="stat-card"><div class="stat-top"><span>Kendaraan Aktif</span><span class="stat-icon amber">◷</span></div><strong>{{ statistics.active_vehicles }}</strong><small>Sedang parkir</small></article>
+        <article class="stat-card"><div class="stat-top"><span>Total Pendapatan</span><span class="stat-icon violet">↗</span></div><strong class="revenue">Rp{{ "{:,.0f}".format(statistics.revenue) }}</strong><small>{{ statistics.completed_transactions }} transaksi selesai</small></article>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel" id="slots"><div class="panel-heading"><div><h2>Peta Slot Parkir</h2><p>Status ketersediaan setiap slot</p></div><div class="legend"><span><i class="available"></i> Tersedia</span><span><i class="occupied"></i> Terisi</span></div></div>
+          <div class="slot-grid">{% for slot in slots %}<div class="slot {{ 'busy' if not slot.is_available else 'free' }}"><span>{{ slot.slot_code }}</span><b>{{ 'TERISI' if not slot.is_available else 'KOSONG' }}</b></div>{% endfor %}</div>
+          <div class="slot-foot"><span><b>{{ statistics.occupied_slots }}</b> slot terisi</span><span><b>{{ statistics.available_slots }}</b> slot kosong</span></div>
+        </article>
+
+        <article class="panel actions-panel"><div class="panel-heading"><div><h2>Operasional</h2><p>Catat kendaraan masuk dan keluar</p></div><span class="action-mark">＋</span></div>
+          <form action="{{ url_for('entry') }}" method="post" class="form-block">
+            <div class="form-title"><span class="form-number">01</span><div><b>Kendaraan Masuk</b><small>Buat tiket parkir baru</small></div></div>
+            <label>Jenis kendaraan</label><select name="vehicle_type" required><option value="Mobil">Mobil · Rp5.000/jam</option><option value="Motor">Motor · Rp3.000/jam</option></select>
+            <label>Nomor polisi</label><input name="plate_number" placeholder="Contoh: L 1234 AB" maxlength="12" required>
+            <button class="primary-btn" type="submit">Daftarkan Kendaraan <span>→</span></button>
+          </form>
+          <div class="form-divider"></div>
+          <div class="workflow-note">
+            <div class="workflow-icon">↗</div>
+            <div><b>Kendaraan keluar?</b><p>Pilih tombol <strong>Checkout</strong> langsung pada daftar kendaraan aktif. Tidak perlu mengetik ID tiket secara manual.</p></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="bottom-grid">
+        <article class="panel" id="active"><div class="panel-heading"><div><h2>Kendaraan Sedang Parkir</h2><p>Daftar tiket yang belum checkout</p></div><span class="count-chip">{{ active_tickets|length }} AKTIF</span></div>
+          <div class="table-wrap"><table><thead><tr><th>ID TIKET</th><th>KENDARAAN</th><th>NOMOR POLISI</th><th>SLOT</th><th>WAKTU MASUK</th><th>AKSI</th></tr></thead><tbody>
+          {% for ticket in active_tickets %}<tr><td class="mono">#{{ ticket.ticket_id }}</td><td>{{ ticket.vehicle_type }}</td><td class="plate">{{ ticket.plate_number }}</td><td><span class="slot-tag">{{ ticket.slot_code }}</span></td><td class="muted">{{ ticket.checkin_at }}</td><td><div class="row-actions"><a class="ticket-link" href="{{ url_for('ticket_detail', ticket_id=ticket.ticket_id) }}">Lihat tiket</a><form action="{{ url_for('checkout', ticket_id=ticket.ticket_id) }}" method="post" onsubmit="return confirm('Proses kendaraan {{ ticket.plate_number }} keluar dari parkir?')"><button class="checkout-btn" type="submit">Checkout</button></form></div></td></tr>{% else %}<tr><td colspan="6" class="empty">Belum ada kendaraan aktif.</td></tr>{% endfor %}
+          </tbody></table></div>
+        </article>
+        <article class="panel history-panel" id="history"><div class="panel-heading"><div><h2>Transaksi Terakhir</h2><p>Riwayat checkout terbaru</p></div></div>
+          <div class="history-list">{% for item in history %}<div class="history-row"><div class="history-icon">✓</div><div class="history-main"><b>{{ item.plate_number }}</b><small>{{ item.vehicle_type }} · {{ item.duration_hours }} jam</small></div><div class="history-amount">Rp{{ "{:,.0f}".format(item.fee) }}</div></div>{% else %}<div class="empty history-empty">Belum ada transaksi selesai.</div>{% endfor %}</div>
+        </article>
+      </section>
+      <footer>ParkirKu <span>•</span> Project Akhir Pemrograman Berorientasi Objek <span>•</span> Demo akademik</footer>
+    </main>
+  </div>
+</body>
+</html>
